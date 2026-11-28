@@ -58,6 +58,9 @@ test('server report becomes the one-page sheet: region sentences, summary, passa
   await expect(sheet.locator('.fr-card').first()).toContainText('合成原文0。');
   await bothClean(page);
   await expect(page.locator('.fr-backup')).toContainText('연구용 상세 결과');
+  // the details by face part come between the sheet and the folded research tables
+  await expect(page.locator('.face-report > .dv')).toContainText('부위별로 자세히 보기'); expect(await page.locator('.face-report > .dv .dv-region').count()).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const pdf = path.join(artifacts, 'report-sheet.pdf'); await page.pdf({path: pdf, preferCSSPageSize: true, printBackground: true});
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'), doc = await pdfjs.getDocument({data: new Uint8Array(readFileSync(pdf))}).promise;
   expect(doc.numPages).toBe(1);

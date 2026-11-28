@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties} from 'react';
 import {createPortal} from 'react-dom';
+import {DetailView} from './DetailView';   // DetailView reads this module's helpers too; both sides use each other only while drawing
 import {ResearchReportView, conditionText, cutText, withUnit} from './ResearchReport';
 import TABLE from './regionComments.json';
 import {NOTICE, type ReportJudgement, type ReportPassage, type ResearchReport} from './types';
@@ -241,7 +242,8 @@ function Sheet({report, notice, portraitUrl, portraitNote, anchors, titleId, fit
   </div></div>;
 }
 
-/** The report sheet on screen, a copy of it for the printer, and the research tables kept below as a fallback. */
+/** The report sheet on screen, a copy of it for the printer, the details by face part for the person (2026-11-28), and
+ *  the research tables kept folded at the bottom for checking the judgements. */
 export function FaceReport({report, notice, portraitUrl, portraitNote, anchors, onReset}: {report: ResearchReport; notice?: string; portraitUrl?: string | null; portraitNote?: string; anchors?: Anchors; onReset: () => void}) {
   const [mounted, setMounted] = useState(false), [fit, setFit] = useState<Fit>(START), [boxes, setBoxes] = useState<Boxes>(BOXES), [round, setRound] = useState(0);
   const onFit = useCallback((next: Fit) => setFit(prev => prev.scale === next.scale && prev.count === next.count && prev.detail === next.detail ? prev : next), []);
@@ -252,6 +254,7 @@ export function FaceReport({report, notice, portraitUrl, portraitNote, anchors, 
   return <section className="face-report" aria-labelledby="fr-title">
     <Sheet report={report} notice={notice} portraitUrl={portraitUrl} portraitNote={portraitNote} anchors={anchors} titleId="fr-title" fit={fit} boxes={boxes} round={round} onFit={onFit} onBoxes={onBoxes}/>
     <div className="actions center"><button className="button" onClick={() => window.print()}>A4 한 장 인쇄</button><button className="button ghost" onClick={onReset}>처음으로</button></div>
+    <DetailView report={report} notice={notice} variant="regions"/>
     <details className="fr-backup"><summary>연구용 상세 결과 (판정 과정 확인용)</summary><ResearchReportView report={report} notice={notice} onReset={onReset}/></details>
     {mounted && createPortal(<div className="fr-print" aria-hidden="true"><Sheet report={report} notice={notice} portraitUrl={portraitUrl} portraitNote={portraitNote} anchors={anchors} fit={fit} boxes={boxes}/></div>, document.body)}
   </section>;

@@ -109,7 +109,8 @@ describe('report sheet', () => {
   });
   it('shows the sheet for a server report and keeps the research tables below it', () => {
     const html = renderToStaticMarkup(<Results result={validateResult({status: 'COMPLETE', items: [], passages: [], research_report: report()})} onPreview={() => {}} onReset={() => {}}/>);
-    for (const text of ['페이스텔러 분석 리포트', '합성 한줄평', '合成S-2', '연구용 상세 결과']) expect(html).toContain(text);
+    for (const text of ['페이스텔러 분석 리포트', '합성 한줄평', '合成S-2', '부위별로 자세히 보기', '연구용 상세 결과']) expect(html).toContain(text);
+    expect(html.indexOf('fr-sheet')).toBeLessThan(html.indexOf('dv-title')); expect(html.indexOf('dv-title')).toBeLessThan(html.indexOf('fr-backup'));   // sheet, details by face part, research tables
     expect(html.indexOf('fr-sheet')).toBeLessThan(html.indexOf('report-title'));
   });
 });
