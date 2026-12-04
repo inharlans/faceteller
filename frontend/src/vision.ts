@@ -1,5 +1,6 @@
 import type {Conditions, Direction} from './types';
 export interface VisionPort {evaluate(bitmap: ImageBitmap, direction: Direction, mode?: 'camera' | 'upload'): Promise<Conditions>; close(): void}
+declare const __VISION_WORKER_VERSION__: string;   // vite.config.ts: a hash of the worker file, so that a new worker is fetched
 declare global {interface Window {__FACETELLER_TEST__?: {evaluate?: (direction: Direction) => Conditions | Promise<Conditions>; fixture?: boolean}}}
 export function createVision(): VisionPort {
   // Compile-time test mode only: dead-code eliminated from production builds.
@@ -7,7 +8,7 @@ export function createVision(): VisionPort {
     const test = window.__FACETELLER_TEST__;
     return {evaluate: async (bitmap, direction) => {bitmap.close(); return await test.evaluate!(direction);}, close() {}};
   }
-  const worker = new Worker('/assets/mediapipe/vision-worker.js');
+  const worker = new Worker('/assets/mediapipe/vision-worker.js?v=' + __VISION_WORKER_VERSION__);
   let seq = 0, closed = false;
   const pending = new Map<number, {resolve: (value: Conditions) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout>}>();
   const close = () => {closed = true; worker.terminate(); for (const p of pending.values()) {clearTimeout(p.timer); p.reject(new Error('얼굴 검사가 종료되었습니다.'));} pending.clear();};

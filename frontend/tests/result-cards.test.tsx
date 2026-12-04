@@ -139,7 +139,7 @@ describe('camera and upload direction labels', () => {
   it('mirrors only the camera preview and names directions as the user sees them', () => {
     const camera = renderToStaticMarkup(<Camera onReady={() => {}} onError={() => {}} onBack={() => {}}/>);
     expect(camera).toContain('class="mirrored"');
-    expect(camera).toContain('거울처럼 보이는 미리보기');
+    expect(camera).not.toContain('거울처럼 보이는 미리보기');
     expect(camera).toContain('정면 촬영');
     expect(camera).toMatch(/2 화면 오른쪽<\/li><li[^>]*>3 화면 왼쪽/);
     expect(camera).not.toMatch(/좌측|우측/);

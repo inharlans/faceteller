@@ -80,9 +80,7 @@ export function captureDirectionHint(direction: Direction, mode: 'camera' | 'upl
   if (direction === 'front') return '고개를 기울이지 말고 정면을 봐 주세요.';
   const label = captureDirectionLabel(direction, mode);
   if (mode === 'upload') return `${label}을 향한 사진을 선택해 주세요.`;
-  return label === '화면 왼쪽'
-    ? '← 화면 속 코가 왼쪽을 향하도록 고개를 돌려 주세요.'
-    : '화면 속 코가 오른쪽을 향하도록 고개를 돌려 주세요. →';
+  return `${label}으로 고개를 돌려 주세요.`;
 }
 // MatrixData's packed data are column-major. Equivalent to scipy as_euler('xyz')
 // for a proper rotation matrix; source pixels and detection are never mirrored.

@@ -447,17 +447,24 @@
 @media (min-width:960px){.progress-screen.side .progress-body{grid-template-columns:var(--ps-columns,minmax(0,42fr) minmax(0,58fr))}}
 @media (max-width:959px){.progress-screen .progress-list{grid-template-columns:minmax(0,1fr)}.progress-screen{--s:1}.process-scroll{flex-basis:min(var(--log-h,400px),330px)}}
 /* Camera screen (2026-12-04): for the two oblique photos the camera view itself goes to the side of the window the
-   person has to turn to, so that looking at it turns the head that way. It stays in the middle for the frontal photo
-   and while the photo just taken is shown. The ids are those of the unmirrored photo: in the mirrored preview
-   left_oblique is the turn to the right of the screen (capture.ts captureDirectionLabel). Done in CSS alone, from the
-   section's data-capture-direction: 100% in the shift is the view's own width, and 16px stay free at the edge. Where
-   the window leaves no room to move (a phone), only the words appear, at the side of the view. */
-.camera-viewport{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
-section[data-capture-direction=left_oblique] .camera-viewport:not(:has(.capture-pause)){transform:translateX(max(0px,calc((100vw - 100%)/2 - 16px)))}
-section[data-capture-direction=right_oblique] .camera-viewport:not(:has(.capture-pause)){transform:translateX(min(0px,calc((100% - 100vw)/2 + 16px)))}
-.camera-viewport::after{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:92%;padding:5px 13px;border-radius:99px;background:#1b1f27cc;color:#fff;font-size:14px;font-weight:600;line-height:1.5;pointer-events:none}
-section[data-capture-direction=left_oblique] .camera-viewport:not(:has(.capture-pause))::after{content:"이쪽을 보세요 →"}
-section[data-capture-direction=right_oblique] .camera-viewport:not(:has(.capture-pause))::after{content:"← 이쪽을 보세요"}
-@media (max-width:760px){.camera-viewport::after{bottom:auto;top:calc(50% + 38px);transform:none;font-size:12.5px;padding:2px 10px}
-  section[data-capture-direction=left_oblique] .camera-viewport::after{left:auto;right:6px}section[data-capture-direction=right_oblique] .camera-viewport::after{left:6px}}
+   person has to turn to, so that looking at it turns the head that way. It stays in the middle for the frontal photo.
+   While the photo just taken is shown it stays where that photo was taken, and goes on to the next side afterwards
+   (data-side on the view: the direction just done during that pause, else the one asked for). The ids are those of
+   the unmirrored photo: in the mirrored preview left_oblique is the turn to the right of the screen (capture.ts
+   captureDirectionLabel). The view moves by a fixed distance (--turn-shift), the same on every monitor: it
+   used to go to the edge of the window, so that on a wide monitor the head was turned much too far. A window with
+   less room than that lets it go as far as its edge (100% in the shift is the view's own width, 16px stay free), and
+   where there is no room to move at all (a phone) the view stays where it is.
+   The two moves were set by eye (2026-12-04; the order is fixed: front, left_oblique, right_oblique, so
+   right_oblique is always reached from the other side, twice as far): both ways the view starts fast and settles
+   softly, as in the first version. An even speed and a gentle start were tried and not liked. The long way takes
+   somewhat longer than the short one, not twice as long.
+   The list of the conditions (얼굴 1명, 방향, …) stands on the view itself, at its lower edge, so that it is read
+   where the person is looking; it is not shown over the photo just taken. */
+.camera-viewport{--turn-shift:400px;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.camera-viewport[data-side=left_oblique]{transform:translateX(max(0px,min(var(--turn-shift),calc((100vw - 100%)/2 - 16px))))}
+.camera-viewport[data-side=right_oblique]{transition-duration:1s;transform:translateX(min(0px,max(calc(var(--turn-shift)*-1),calc((100% - 100vw)/2 + 16px))))}
+.camera-viewport .condition-list{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;width:max-content;max-width:96%;flex-wrap:nowrap;gap:12px;padding:5px 14px;border-radius:99px;background:#1b1f27cc;color:#ffffffb8;font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap;pointer-events:none}
+.camera-viewport .condition-list .good{color:#8fe0ae}
+@media (max-width:760px){.camera-viewport .condition-list{bottom:4px;gap:7px;padding:2px 9px;font-size:10.5px;letter-spacing:-.02em}}
 @media (prefers-reduced-motion:reduce){.camera-viewport{transition:none}}
