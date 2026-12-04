@@ -446,3 +446,18 @@
 @media (prefers-reduced-motion:reduce){.process-log li,.process-log li.typing>span:first-child::after,.process-log.theme-agent .active h3 .mark{animation:none}.process-scroll{scroll-behavior:auto}}
 @media (min-width:960px){.progress-screen.side .progress-body{grid-template-columns:var(--ps-columns,minmax(0,42fr) minmax(0,58fr))}}
 @media (max-width:959px){.progress-screen .progress-list{grid-template-columns:minmax(0,1fr)}.progress-screen{--s:1}.process-scroll{flex-basis:min(var(--log-h,400px),330px)}}
+/* Camera screen (2026-12-04): for the two oblique photos the camera view itself goes to the side of the window the
+   person has to turn to, so that looking at it turns the head that way. It stays in the middle for the frontal photo
+   and while the photo just taken is shown. The ids are those of the unmirrored photo: in the mirrored preview
+   left_oblique is the turn to the right of the screen (capture.ts captureDirectionLabel). Done in CSS alone, from the
+   section's data-capture-direction: 100% in the shift is the view's own width, and 16px stay free at the edge. Where
+   the window leaves no room to move (a phone), only the words appear, at the side of the view. */
+.camera-viewport{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+section[data-capture-direction=left_oblique] .camera-viewport:not(:has(.capture-pause)){transform:translateX(max(0px,calc((100vw - 100%)/2 - 16px)))}
+section[data-capture-direction=right_oblique] .camera-viewport:not(:has(.capture-pause)){transform:translateX(min(0px,calc((100% - 100vw)/2 + 16px)))}
+.camera-viewport::after{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:92%;padding:5px 13px;border-radius:99px;background:#1b1f27cc;color:#fff;font-size:14px;font-weight:600;line-height:1.5;pointer-events:none}
+section[data-capture-direction=left_oblique] .camera-viewport:not(:has(.capture-pause))::after{content:"이쪽을 보세요 →"}
+section[data-capture-direction=right_oblique] .camera-viewport:not(:has(.capture-pause))::after{content:"← 이쪽을 보세요"}
+@media (max-width:760px){.camera-viewport::after{bottom:auto;top:calc(50% + 38px);transform:none;font-size:12.5px;padding:2px 10px}
+  section[data-capture-direction=left_oblique] .camera-viewport::after{left:auto;right:6px}section[data-capture-direction=right_oblique] .camera-viewport::after{left:6px}}
+@media (prefers-reduced-motion:reduce){.camera-viewport{transition:none}}
