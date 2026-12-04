@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {ACQUISITION,CaptureState,eulerXYZ,guideFit,quality} from '../src/capture';
+import {ACQUISITION,CaptureState,eulerXYZ,faceSize,guideFit,largerThanGuide,quality,viewScale} from '../src/capture';
 import {readNDJSON,validateResult} from '../src/api';
 import {DIRECTIONS,type Conditions} from '../src/types';
 const good:Conditions={face:true,direction:true,size:true,brightness:true,expression:true,message:'좋음'};
@@ -45,11 +45,14 @@ describe('stream contract',()=>{
   it('rejects unknown state, too many passages and incomplete sources',()=>{expect(()=>validateResult({...result,status:'unknown'})).toThrow();expect(()=>validateResult({...result,passages:Array(6).fill({})})).toThrow();expect(()=>validateResult({...result,passages:[{original_text:'原文',translation:'직역',commentary:'해설',source:{},evidence_item_ids:[]}]})).toThrow();});
   it('aborts outstanding stream instead of displaying completion',async()=>{const abort=new AbortController();const p=readNDJSON(new Response(new ReadableStream(),{headers:{'content-type':'application/x-ndjson'}}),()=>{},abort.signal);abort.abort();await expect(p).rejects.toThrow();});
 });
-it('uses the framing ratio only for camera guidance; upload still needs 150 inspected face pixels',()=>{
+it('accepts a distant high-resolution face without forcing a close selfie; rejects too few face pixels',()=>{
   const p={yaw:0,pitch:0,roll:0};
-  expect(quality(p,'front',1,157,864,128,0,0,'camera').size).toBe(false);
+  expect(quality(p,'front',1,240,1920,128,0,0,'camera').size).toBe(true);
+  expect(quality(p,'front',1,157,1920,128,0,0,'camera').size).toBe(false);
   expect(quality(p,'front',1,157,864,128,0,0,'upload').size).toBe(true);
   expect(quality(p,'front',1,149,864,128,0,0,'upload').size).toBe(false);
+  expect(quality(p,'front',1,96,640,128,0,0,'camera').size).toBe(false);
+  expect(quality(p,'front',1,550,640,128,0,0,'camera').size).toBe(false);
 });
 it('camera framing requires the face inside the guide ellipse; uploads ignore it',()=>{
   const p={yaw:0,pitch:0,roll:0},ring=(cx:number,cy:number)=>Array.from({length:36},(_,i)=>({x:cx+.15*Math.cos(i/36*2*Math.PI),y:cy+.28*Math.sin(i/36*2*Math.PI)}));
@@ -58,6 +61,29 @@ it('camera framing requires the face inside the guide ellipse; uploads ignore it
   expect(guideFit([])).toBe(0);
   expect(quality(p,'front',1,300,864,128,0,0,'camera',guideFit(ring(.5,.5))).size).toBe(true);
   const off=quality(p,'front',1,300,864,128,0,0,'camera',guideFit(ring(.2,.5)));
-  expect(off.size).toBe(false); expect(off.message).toContain('안내선 안');
+  expect(off.size).toBe(false); expect(off.message).toBe('얼굴을 안내선 가운데로 옮겨 주세요.');
   expect(quality(p,'front',1,300,864,128,0,0,'upload',0).size).toBe(true);
+});
+it('says which way to move when the size check fails: closer, farther, or to the middle',()=>{
+  const p={yaw:0,pitch:-5,roll:0};
+  expect(quality(p,'front',1,140,1280,128,0,0,'camera',1).message).toContain('더 가까이');          // fewer than 150 face pixels
+  expect(quality(p,'front',1,157,1920,128,0,0,'camera',1).message).toContain('더 가까이');          // less than a tenth of the picture
+  expect(quality(p,'front',1,600,1280,128,0,0,'camera',.7,true).message).toContain('더 멀어져');    // larger than the guide
+  expect(quality(p,'front',1,300,1280,128,0,0,'camera',.7,false).message).toContain('가운데로');    // right size, off the middle
+  expect(quality(p,'front',1,300,1280,128,0,0,'camera',1).size).toBe(true);
+});
+it('judges the guide where it is drawn: a 16:9 picture fills three quarters of the height of the 4:3 view',()=>{
+  expect(viewScale(4/3)).toEqual({x:1,y:1}); expect(viewScale(16/9).y).toBeCloseTo(.75,6); expect(viewScale(9/16).x).toBeCloseTo(.421875,6);
+  const g=ACQUISITION.guide, oval=(ry:number)=>Array.from({length:72},(_,i)=>({x:.5+g.rx*Math.cos(i/72*2*Math.PI),y:.5+ry*Math.sin(i/72*2*Math.PI)}));
+  // a face that fills the drawn oval on a 16:9 camera reaches .46 of the picture's height above and below the middle
+  const filled=oval(g.ry/.75);
+  expect(guideFit(filled,16/9)).toBe(1);                       // on the drawn oval: passes
+  expect(guideFit(filled,4/3)).toBeLessThan(ACQUISITION.minInGuide);   // the same numbers read as fractions of a 4:3 picture would not
+  expect(largerThanGuide(2*g.rx,2*g.ry/.75,16/9)).toBe(false); expect(largerThanGuide(2*g.rx*1.2,2*g.ry,4/3)).toBe(true);
+});
+it('takes the size of a turned face from its height, so the three photos pass at the same distance',()=>{
+  expect(faceSize(200,225)).toBe(200);                          // frontal: the box's width
+  expect(faceSize(140,230)).toBeCloseTo(200,0);                 // turned: the box is narrower, the face is not smaller
+  expect(quality({yaw:35,pitch:-5,roll:0},'right_oblique',1,faceSize(140,230),1920,128,0,0,'camera',1).size).toBe(true);
+  expect(quality({yaw:35,pitch:-5,roll:0},'right_oblique',1,140,1920,128,0,0,'camera',1).size).toBe(false);   // what the box's width alone would have said
 });
